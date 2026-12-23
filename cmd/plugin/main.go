@@ -10,15 +10,21 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"time"
 
 	plugin "github.com/SemRels/hook-matrix/internal/plugin"
+	"github.com/SemRels/semrel-api/sdk"
 )
 
-const pluginSchemaVersion = 1
+const (
+	pluginName          = "hook-matrix"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
 
 type notifier interface {
 	Notify(context.Context, string, string, string) error
@@ -29,7 +35,6 @@ var newNotifier = func(cfg plugin.MatrixConfig) notifier {
 }
 
 func run(ctx context.Context, getenv func(string) string, stdout, stderr io.Writer) int {
-	_, _ = fmt.Fprintf(stderr, "plugin_schema_version=%d\n", pluginSchemaVersion)
 	homeserverURL := strings.TrimSpace(getenv("SEMREL_PLUGIN_HOMESERVER_URL"))
 	token := strings.TrimSpace(firstNonEmpty(getenv("SEMREL_PLUGIN_TOKEN"), getenv("SEMREL_PLUGIN_ACCESS_TOKEN")))
 	roomID := strings.TrimSpace(getenv("SEMREL_PLUGIN_ROOM_ID"))
@@ -111,9 +116,13 @@ func run(ctx context.Context, getenv func(string) string, stdout, stderr io.Writ
 }
 
 func main() {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	os.Exit(run(ctx, os.Getenv, os.Stdout, os.Stderr))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Hooks:          newHooksServer(),
+	})
 }
 
 func isDryRun(raw string) bool {
