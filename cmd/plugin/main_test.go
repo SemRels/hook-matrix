@@ -50,7 +50,7 @@ func TestRunSuccess(t *testing.T) {
 		"SEMREL_VERSION":               "v1.2.3",
 		"SEMREL_PLUGIN_REPOSITORY":     "SemRels/semrel",
 	}), &stdout, &stderr)
-	if code != 0 || stderr.String() != "plugin_schema_version=1\n" {
+	if code != 0 || stderr.Len() != 0 {
 		t.Fatalf("unexpected result: code=%d stderr=%q", code, stderr.String())
 	}
 	if fake.version != "v1.2.3" || fake.repo != "SemRels/semrel" {
@@ -82,9 +82,6 @@ func TestRunDryRun(t *testing.T) {
 	}
 	if strings.Contains(stdout.String(), secretToken) || strings.Contains(stderr.String(), secretToken) {
 		t.Fatalf("secret leaked in output: stdout=%q stderr=%q", stdout.String(), stderr.String())
-	}
-	if !strings.HasPrefix(stderr.String(), "plugin_schema_version=1\n") {
-		t.Fatalf("missing schema version header: %q", stderr.String())
 	}
 	if !strings.Contains(stderr.String(), "[dry-run] hook-matrix: would send Matrix notification for v1.2.3 to https://matrix.example.com (room=!room:example.com, token=***)") {
 		t.Fatalf("unexpected stderr: %q", stderr.String())
